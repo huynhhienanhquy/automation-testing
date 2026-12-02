@@ -1,11 +1,18 @@
 from playwright.sync_api import Page
 
+from components.locators import by_test_id
+
 
 class Header:
+    home = by_test_id("nav-home")
+    sign_in = by_test_id("nav-sign-in")
+    cart = by_test_id("nav-cart")
+    cart_quantity = by_test_id("cart-quantity")
+    sign_out = by_test_id("nav-sign-out")
+
     def __init__(self, page: Page):
-        self.home = page.get_by_test_id("nav-home")
-        self.sign_in = page.get_by_test_id("nav-sign-in")
-        self.cart = page.get_by_test_id("nav-cart")
-        self.cart_quantity = page.get_by_test_id("cart-quantity")
-        self.menu = page.get_by_test_id("nav-menu").or_(page.get_by_test_id("nav-user-menu"))
-        self.sign_out = page.get_by_test_id("nav-sign-out")
+        self.page = page
+
+    @property
+    def menu(self):
+        return self.page.get_by_test_id("nav-menu").or_(self.page.get_by_test_id("nav-user-menu"))

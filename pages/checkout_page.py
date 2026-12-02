@@ -1,27 +1,40 @@
 import re
 from urllib.parse import parse_qs, urlsplit
 
+from components.locators import by_test_id
 from pages.base_page import BasePage
 
 
 class CheckoutPage(BasePage):
     path = "/checkout"
+    continue_signed_in = by_test_id("proceed-2")
+    country = by_test_id("country")
+    house_number = by_test_id("house_number")
+    city = by_test_id("city")
+    state = by_test_id("state")
+    continue_billing = by_test_id("proceed-3")
+    payment_method = by_test_id("payment-method")
+    finish = by_test_id("finish")
 
-    def __init__(self, page, settings):
-        super().__init__(page, settings)
-        self.continue_signed_in = page.get_by_test_id("proceed-2")
-        self.street = page.get_by_test_id("address" if settings.legacy_routes else "street")
-        self.postal_code = page.get_by_test_id("postcode" if settings.legacy_routes else "postal_code")
-        self.country = page.get_by_test_id("country")
-        self.house_number = page.get_by_test_id("house_number")
-        self.city = page.get_by_test_id("city")
-        self.state = page.get_by_test_id("state")
-        self.continue_billing = page.get_by_test_id("proceed-3")
-        self.payment_method = page.get_by_test_id("payment-method")
-        self.finish = page.get_by_test_id("finish")
-        self.check_payment = self.finish.and_(page.get_by_role("button", name="Check payment"))
-        self.confirm = self.finish.and_(page.get_by_role("button", name="Confirm", exact=True))
-        self.receipt = page.get_by_text(re.compile(r"invoice number|order confirmation", re.I))
+    @property
+    def street(self):
+        return self.page.get_by_test_id("address" if self.settings.legacy_routes else "street")
+
+    @property
+    def postal_code(self):
+        return self.page.get_by_test_id("postcode" if self.settings.legacy_routes else "postal_code")
+
+    @property
+    def check_payment(self):
+        return self.finish.and_(self.page.get_by_role("button", name="Check payment"))
+
+    @property
+    def confirm(self):
+        return self.finish.and_(self.page.get_by_role("button", name="Confirm", exact=True))
+
+    @property
+    def receipt(self):
+        return self.page.get_by_text(re.compile(r"invoice number|order confirmation", re.I))
 
     @property
     def payment_validated(self):

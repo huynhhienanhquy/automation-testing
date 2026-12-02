@@ -1,21 +1,22 @@
+from components.locators import by_test_id
 from pages.base_page import BasePage
 
 
 class ContactPage(BasePage):
     path = "/contact"
+    first_name = by_test_id("first-name")
+    last_name = by_test_id("last-name")
+    email = by_test_id("email")
+    subject = by_test_id("subject")
+    message = by_test_id("message")
+    attachment = by_test_id("attachment")
+    submit = by_test_id("contact-submit")
+    subject_error = by_test_id("subject-error")
+    message_error = by_test_id("message-error")
 
-    def __init__(self, page, settings):
-        super().__init__(page, settings)
-        self.first_name = page.get_by_test_id("first-name")
-        self.last_name = page.get_by_test_id("last-name")
-        self.email = page.get_by_test_id("email")
-        self.subject = page.get_by_test_id("subject")
-        self.message = page.get_by_test_id("message")
-        self.attachment = page.get_by_test_id("attachment")
-        self.submit = page.get_by_test_id("contact-submit")
-        self.subject_error = page.get_by_test_id("subject-error")
-        self.message_error = page.get_by_test_id("message-error")
-        self.confirmation = page.get_by_text("Thanks for your message", exact=False)
+    @property
+    def confirmation(self):
+        return self.page.get_by_text("Thanks for your message", exact=False)
 
     def send(self, customer, file_path):
         self.first_name.fill(customer.first_name)
