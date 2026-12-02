@@ -2,7 +2,6 @@ import pytest
 from playwright.sync_api import expect
 
 from pages.contact_page import ContactPage
-from utils.user_factory import Customer
 
 pytestmark = [pytest.mark.ui, pytest.mark.regression]
 
@@ -25,8 +24,8 @@ def test_contact_topic_options_offer_supported_help_subjects(page, settings):
     )
 
 
-def test_contact_zero_byte_attachment_is_uploaded_and_acknowledged(page, settings, tmp_path):
-    """Submit a valid message with a generated empty file and verify upload and acknowledgement."""
+def test_contact_zero_byte_attachment_is_uploaded_and_acknowledged(page, customer, settings, tmp_path):
+    """Use an isolated customer to submit an empty file and verify upload and acknowledgement."""
     attachment = tmp_path / "empty.txt"
     attachment.touch()
     contact = ContactPage(page, settings)
@@ -36,6 +35,6 @@ def test_contact_zero_byte_attachment_is_uploaded_and_acknowledged(page, setting
         and response.url.endswith("/attach-file")
         and response.request.method == "POST"
     ) as upload:
-        contact.send(Customer(), attachment)
+        contact.send(customer, attachment)
     assert upload.value.ok, f"Attachment upload returned HTTP {upload.value.status}"
     expect(contact.confirmation).to_be_visible()

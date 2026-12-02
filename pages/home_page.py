@@ -1,6 +1,7 @@
 import re
 from urllib.parse import urlsplit
 
+from components.locators import by_test_id
 from components.price_slider import PriceSlider
 from config.settings import Settings
 from pages.base_page import BasePage
@@ -8,19 +9,30 @@ from utils.money import dollars
 
 
 class HomePage(BasePage):
+    sort = by_test_id("sort")
+    query = by_test_id("search-query")
+    submit = by_test_id("search-submit")
+    reset = by_test_id("search-reset")
+
     def __init__(self, page, settings: Settings):
         super().__init__(page, settings)
-        self.cards = page.locator('a[data-test^="product-"]')
-        self.names = self.cards.get_by_test_id("product-name")
-        self.prices = self.cards.get_by_test_id("product-price")
-        self.sort = page.get_by_test_id("sort")
-        self.query = page.get_by_test_id("search-query")
-        self.submit = page.get_by_test_id("search-submit")
-        self.reset = page.get_by_test_id("search-reset")
-        self.empty_results = page.get_by_text(
-            re.compile(r"^\s*0 products found for\b", re.I)
-        )
         self.slider = PriceSlider(page)
+
+    @property
+    def cards(self):
+        return self.page.locator('a[data-test^="product-"]')
+
+    @property
+    def names(self):
+        return self.cards.get_by_test_id("product-name")
+
+    @property
+    def prices(self):
+        return self.cards.get_by_test_id("product-price")
+
+    @property
+    def empty_results(self):
+        return self.page.get_by_text(re.compile(r"^\s*0 products found for\b", re.I))
 
     def is_catalog_response(self, response) -> bool:
         url = urlsplit(response.url)
