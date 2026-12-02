@@ -1,5 +1,7 @@
 # Toolshop Automation Testing
 
+[![Trạng thái GitHub Actions](https://github.com/huynhhienanhquy/automation-testing/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/huynhhienanhquy/automation-testing/actions/workflows/ci.yml)
+
 Bộ kiểm thử cuối kỳ cho Toolshop bằng Python 3.12, Playwright và Pytest. Chạy cùng một suite trên PROD và BUGGY để đối chiếu hành vi qua UI, REST API, mocking và BDD. GitHub Actions cấu hình ba trình duyệt trên Toolshop Docker và một job riêng cho BUGGY công khai.
 
 ## Cài đặt
@@ -56,17 +58,12 @@ Chạy PROD bằng cấu hình mặc định trong `.env.example` và cùng lệ
 
 ## Chạy test
 
-### Chạy ngay trong workspace Windows hiện tại
+### Xuất báo cáo trên Windows
 
-Trên máy này, mở PowerShell và dán khối lệnh sau để chạy PROD bằng Python và Playwright đã có sẵn. Các đường dẫn trong khối này dành cho workspace `D:\automation-testing`. Nếu làm việc trên máy khác, dùng mục **Cài đặt** ở trên.
+Sau khi cài đặt, mở PowerShell tại thư mục repo và chạy PROD bằng Python trong `.venv`.
 
 ```powershell
-Set-Location 'D:\automation-testing'
-
-$python = 'C:\Users\DELL\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe'
-$env:PYTHONPATH = "$PWD\.venv\packages;$PWD"
-$env:PLAYWRIGHT_BROWSERS_PATH = "$PWD\.venv\browsers"
-$env:PLAYWRIGHT_EXECUTABLE_PATH = "$PWD\.venv\browsers\chromium-1187\chrome-win\chrome.exe"
+$python = '.\.venv\Scripts\python.exe'
 
 $env:BASE_URL = 'https://practicesoftwaretesting.com'
 $env:API_URL = 'https://api.practicesoftwaretesting.com'
@@ -117,11 +114,13 @@ if (Test-Path -LiteralPath '.\test-results\buggy.html') {
 
 `python -m pytest --browser chromium -n 2 --html=test-results/report.html --self-contained-html --tracing=retain-on-failure --screenshot=only-on-failure --output=test-results/browser --durations=10`
 
-Mở báo cáo HTML trực tiếp bằng trình duyệt. Pytest-playwright dọn thư mục `--output` trước mỗi lượt, nên cấu hình mặc định dùng thư mục con `test-results/playwright`. Báo cáo HTML nằm ở `test-results/`. Khi đổi `--output`, hãy đặt báo cáo ngoài thư mục đó. Dùng `python -m playwright show-trace <đường-dẫn-trace.zip>` để xem Actions, DOM và Network. Các trace của phiên đăng nhập chứa dữ liệu xác thực, vì vậy cần giữ riêng khi chạy cục bộ. CI đưa báo cáo và bằng chứng browser được chọn lên artifact trong 7 ngày. [Ảnh Trace Viewer từ lượt chạy BUGGY](docs/screenshots/trace-viewer.png).
+Mở báo cáo HTML trực tiếp bằng trình duyệt. Pytest-playwright dọn thư mục `--output` trước mỗi lượt, nên đặt báo cáo HTML ngoài thư mục đó. Dùng `python -m playwright show-trace <đường-dẫn-trace.zip>` để xem các thao tác, DOM và request mạng. Trace từ phiên đăng nhập trên Toolshop công khai chứa dữ liệu xác thực và được giữ cục bộ.
+
+![Trace Viewer của ca sắp xếp tên trên BUGGY](docs/screenshots/trace-viewer.png)
 
 ## Docker và GitHub Actions
 
-Có thể chạy Toolshop từ các image upstream chính thức trong Bash, Git Bash hoặc WSL có Docker. Chọn cấu hình Docker trong bảng môi trường. Tạo hai mật khẩu tạm cho cơ sở dữ liệu chuyên dùng để chạy test.
+Có thể chạy Toolshop trong Bash, Git Bash hoặc WSL có Docker. Compose dùng image API và UI của Toolshop cùng Nginx hỗ trợ x64 và ARM64. Chọn cấu hình Docker trong bảng môi trường và tạo hai mật khẩu tạm cho cơ sở dữ liệu chạy test.
 
 ```bash
 export BASE_URL=http://localhost:4200 API_URL=http://localhost:8091 ROUTE_PREFIX=''
@@ -134,9 +133,11 @@ docker compose --project-name toolshop-qa --file toolshop/compose.yml down
 
 Lệnh khởi động chạy migration và seed cho dự án Compose `toolshop-qa`. Dùng một database thử nghiệm mới cho mỗi lần chạy CI. Nếu giữ volume cục bộ giữa các lần chạy, tiếp tục dùng cùng biến mật khẩu hoặc tạo project sạch.
 
-[Workflow](.github/workflows/ci.yml) kích hoạt ở push vào main, pull request và workflow dispatch. Mỗi job PROD khởi động Toolshop riêng và chạy một trình duyệt. Job BUGGY chạy cả suite hướng vào site công khai và cho phép failure. Tải báo cáo qua mục Artifacts của từng run.
+Workflow chạy khi push vào `main`, mở hoặc cập nhật pull request và chọn **Run workflow**. Ba job PROD khởi động Toolshop riêng cho Chromium, Firefox và WebKit. Job BUGGY chạy cùng suite trên site công khai với `continue-on-error`. [Workflow](.github/workflows/ci.yml) · [GitHub Actions](https://github.com/huynhhienanhquy/automation-testing/actions).
 
-CI badge và ảnh CI đang chờ workflow đầu tiên trên repository GitHub. [GitHub Actions](https://github.com/huynhhienanhquy/automation-testing/actions).
+Mục **Artifacts** của mỗi lượt giữ báo cáo HTML trong 7 ngày. Khi test lỗi, job PROD lưu trace và screenshot từ môi trường Docker. Job BUGGY lưu screenshot của các ca lỗi và trace từ các ca duyệt công khai.
+
+[![GitHub Actions báo Success, ba job PROD đạt và có bốn artifact](docs/screenshots/ci-success.png)](https://github.com/huynhhienanhquy/automation-testing/actions/runs/46817406285)
 
 ## Kiến trúc
 
