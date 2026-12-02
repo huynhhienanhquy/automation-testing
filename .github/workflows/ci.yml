@@ -87,12 +87,15 @@ jobs:
           cat /etc/os-release
           python -m playwright --version
           python -m playwright install --with-deps chromium
-      - name: Run identical suite against BUGGY
-        run: >-
-          python -m pytest --browser chromium -n 2
-          --html=test-results/report.html --self-contained-html
-          --tracing=retain-on-failure --screenshot=only-on-failure
-          --output=test-results/browser --durations=10
+      - name: Run identical suite and verify known BUGGY failures
+        run: |
+          pytest_status=0
+          python -m pytest --browser chromium -n 2 \
+            --html=test-results/report.html --self-contained-html \
+            --junitxml=test-results/buggy.xml \
+            --tracing=retain-on-failure --screenshot=only-on-failure \
+            --output=test-results/browser --durations=10 || pytest_status=$?
+          python toolshop/check_buggy_result.py "$pytest_status" test-results/buggy.xml
       - name: Upload report, screenshots and guest traces
         if: always()
         uses: actions/upload-artifact@v7

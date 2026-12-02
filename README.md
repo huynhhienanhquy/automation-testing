@@ -135,6 +135,8 @@ Lệnh khởi động chạy migration và seed cho dự án Compose `toolshop-q
 
 Workflow chạy khi push vào `main`, mở hoặc cập nhật pull request và chọn **Run workflow**. Ba job PROD khởi động Toolshop riêng cho Chromium, Firefox và WebKit. Job BUGGY chạy cùng suite trên site công khai với `continue-on-error`. [Workflow](.github/workflows/ci.yml) · [GitHub Actions](https://github.com/huynhhienanhquy/automation-testing/actions).
 
+Job BUGGY báo đạt khi bộ test có ca chạy đạt, không gặp lỗi setup và tái hiện được lỗi sắp xếp hoặc lỗi chủ đề Contact đã ghi nhận. Báo cáo HTML vẫn ghi các ca thất bại và trang tổng kết Actions hiển thị số ca theo từng kết quả. [Báo cáo lỗi BUGGY](docs/BUG_REPORT.md).
+
 Mục **Artifacts** của mỗi lượt giữ báo cáo HTML trong 7 ngày. Khi test lỗi, job PROD lưu trace và screenshot từ môi trường Docker. Job BUGGY lưu screenshot của các ca lỗi và trace từ các ca duyệt công khai.
 
 [![GitHub Actions báo Success, ba job PROD đạt và có bốn artifact](docs/screenshots/ci-success.png)](https://github.com/huynhhienanhquy/automation-testing/actions/runs/46817406285)
