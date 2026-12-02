@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-compose=(docker compose --project-name toolshop-qa --file toolshop/compose.yml)
+export COMPOSE_FILE="${COMPOSE_FILE:-toolshop/compose.yml}"
+compose=(docker compose --project-name toolshop-qa)
 "${compose[@]}" up -d --pull missing
 "${compose[@]}" exec -T laravel-api php artisan migrate --seed --force
 

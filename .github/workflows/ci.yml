@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      buggy_public:
+        description: Run BUGGY against the public Toolshop site
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -72,9 +77,10 @@ jobs:
     timeout-minutes: 20
     continue-on-error: true
     env:
-      BASE_URL: https://with-bugs.practicesoftwaretesting.com
-      API_URL: https://api-with-bugs.practicesoftwaretesting.com
+      BASE_URL: ${{ inputs.buggy_public && 'https://with-bugs.practicesoftwaretesting.com' || 'http://localhost:4200' }}
+      API_URL: ${{ inputs.buggy_public && 'https://api-with-bugs.practicesoftwaretesting.com' || 'http://localhost:8091' }}
       ROUTE_PREFIX: /#
+      COMPOSE_FILE: toolshop/compose.yml:toolshop/compose.buggy.yml
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -87,12 +93,27 @@ jobs:
           cat /etc/os-release
           python -m playwright --version
           python -m playwright install --with-deps chromium
-      - name: Run identical suite against BUGGY
-        run: >-
-          python -m pytest --browser chromium -n 2
-          --html=test-results/report.html --self-contained-html
-          --tracing=retain-on-failure --screenshot=only-on-failure
-          --output=test-results/browser --durations=10
+      - name: Configure temporary database credentials
+        if: inputs.buggy_public != true
+        shell: bash
+        run: |
+          for name in TOOLSHOP_DB_ROOT_PASSWORD TOOLSHOP_DB_PASSWORD; do
+            value=$(openssl rand -hex 20)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+      - name: Start and seed Toolshop BUGGY
+        if: inputs.buggy_public != true
+        run: bash toolshop/ci-start.sh
+      - name: Run identical suite and verify known BUGGY failures
+        run: |
+          pytest_status=0
+          python -m pytest --browser chromium -n 2 \
+            --html=test-results/report.html --self-contained-html \
+            --junitxml=test-results/buggy.xml \
+            --tracing=retain-on-failure --screenshot=only-on-failure \
+            --output=test-results/browser --durations=10 || pytest_status=$?
+          python toolshop/check_buggy_result.py "$pytest_status" test-results/buggy.xml
       - name: Upload report, screenshots and guest traces
         if: always()
         uses: actions/upload-artifact@v7
@@ -105,3 +126,9 @@ jobs:
             test-results/browser/tests-mocking-test-catalog-mocking-*/**/trace.zip
             test-results/browser/tests-ui-test-contact-*/**/trace.zip
           retention-days: 7
+      - name: Show Toolshop BUGGY container logs
+        if: failure() && env.TOOLSHOP_DB_PASSWORD != ''
+        run: docker compose --project-name toolshop-qa logs --no-color --tail 150
+      - name: Stop Toolshop BUGGY
+        if: always() && env.TOOLSHOP_DB_PASSWORD != ''
+        run: docker compose --project-name toolshop-qa down --volumes
