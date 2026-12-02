@@ -70,6 +70,7 @@ class CheckoutPage(BasePage):
 
     def pay_on_delivery(self):
         self.payment_method.select_option(label="Cash on Delivery")
-        if not self.settings.legacy_routes:
+        self.check_payment.or_(self.confirm).wait_for(state="visible")
+        if self.check_payment.is_visible():
             self.check_payment.click()
         self.confirm.click()
