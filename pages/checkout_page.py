@@ -23,6 +23,10 @@ class CheckoutPage(BasePage):
         self.confirm = self.finish.and_(page.get_by_role("button", name="Confirm", exact=True))
         self.receipt = page.get_by_text(re.compile(r"invoice number|order confirmation", re.I))
 
+    @property
+    def payment_validated(self):
+        return self.page.get_by_text("Payment was successful", exact=True)
+
     def set_billing_address(self, address):
         if self.settings.legacy_routes:
             values = vars(address)
@@ -57,7 +61,8 @@ class CheckoutPage(BasePage):
 
     def pay_on_delivery(self):
         self.payment_method.select_option(label="Cash on Delivery")
-        self.check_payment.or_(self.confirm).wait_for(state="visible")
-        if self.check_payment.is_visible():
-            self.check_payment.click()
+        if not self.settings.legacy_routes:
+            # The Docker UI labels both payment actions Confirm.
+            self.check_payment.or_(self.confirm).click()
+            self.payment_validated.wait_for(state="visible")
         self.confirm.click()
