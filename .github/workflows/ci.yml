@@ -23,13 +23,17 @@ jobs:
       API_URL: http://localhost:8091
       ROUTE_PREFIX: ""
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
       - run: python -m pip install -r requirements.txt
-      - run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Install browser and system dependencies
+        run: |
+          cat /etc/os-release
+          python -m playwright --version
+          python -m playwright install --with-deps ${{ matrix.browser }}
       - name: Configure temporary database credentials
         shell: bash
         run: |
@@ -46,17 +50,18 @@ jobs:
           --html=test-results/report.html --self-contained-html
           --tracing=retain-on-failure --screenshot=only-on-failure
           --output=test-results/browser --durations=10
-      - name: Upload report and guest browser evidence
+      - name: Upload report and browser evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: prod-${{ matrix.browser }}-report
           path: |
             test-results/report.html
-            test-results/browser/tests-ui-test-catalog-*/**
-            test-results/browser/tests-mocking-test-catalog-mocking-*/**
-            test-results/browser/tests-ui-test-contact-*/test-failed-*.png
+            test-results/browser/
           retention-days: 7
+      - name: Show Toolshop container logs
+        if: failure() && env.TOOLSHOP_DB_PASSWORD != ''
+        run: docker compose --project-name toolshop-qa --file toolshop/compose.yml logs --no-color --tail 150
       - name: Stop Toolshop
         if: always() && env.TOOLSHOP_DB_PASSWORD != ''
         run: docker compose --project-name toolshop-qa --file toolshop/compose.yml down --volumes
@@ -71,27 +76,32 @@ jobs:
       API_URL: https://api-with-bugs.practicesoftwaretesting.com
       ROUTE_PREFIX: /#
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
       - run: python -m pip install -r requirements.txt
-      - run: python -m playwright install --with-deps chromium
+      - name: Install browser and system dependencies
+        run: |
+          cat /etc/os-release
+          python -m playwright --version
+          python -m playwright install --with-deps chromium
       - name: Run identical suite against BUGGY
         run: >-
           python -m pytest --browser chromium -n 2
           --html=test-results/report.html --self-contained-html
           --tracing=retain-on-failure --screenshot=only-on-failure
           --output=test-results/browser --durations=10
-      - name: Upload report and guest browser evidence
+      - name: Upload report, screenshots and guest traces
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: buggy-chromium-report
           path: |
             test-results/report.html
-            test-results/browser/tests-ui-test-catalog-*/**
-            test-results/browser/tests-mocking-test-catalog-mocking-*/**
-            test-results/browser/tests-ui-test-contact-*/test-failed-*.png
+            test-results/browser/**/test-failed-*.png
+            test-results/browser/tests-ui-test-catalog-*/**/trace.zip
+            test-results/browser/tests-mocking-test-catalog-mocking-*/**/trace.zip
+            test-results/browser/tests-ui-test-contact-*/**/trace.zip
           retention-days: 7
