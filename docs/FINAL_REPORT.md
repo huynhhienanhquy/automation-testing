@@ -65,15 +65,22 @@ Ca mua búa chờ quá thời gian ở nút tiếp tục thanh toán trong lư�
 - Những lượt trung gian Firefox từng nhận HTTP 500 khi đăng ký. Trong trace chi tiết sản phẩm của một ca khác, sản phẩm đã có trong danh mục nhưng GET chi tiết trả 404. Một trace BDD cho thấy dữ liệu danh sách báo còn hàng trong khi detail báo hết hàng. Báo cáo tách các quan sát này khỏi số lỗi BUGGY.
 - Có bằng chứng rerun ở các lượt chẩn đoán. Ví dụ một lượt Firefox trung gian có 4 rerun, 1 fail và 2 lỗi setup. Kết quả sạch ở lượt cuối chỉ xác nhận lượt đó.
 
-## GitHub, Docker và phần cần nhóm thực hiện
+## GitHub Actions và Docker
 
-Repo GitHub công khai. Remote chưa có ref main và chưa có PR hay Actions run khi kiểm tra. Phân công trong README là chỗ điền họ tên/MSSV của nhóm. [Repository](https://github.com/huynhhienanhquy/automation-testing) · [Actions](https://github.com/huynhhienanhquy/automation-testing/actions).
+Workflow chạy trên `ubuntu-latest` cho ba trình duyệt PROD và một job BUGGY. Trong quá trình nghiệm thu, log và trace CI cho thấy các vấn đề dưới đây. [PR #1](https://github.com/huynhhienanhquy/automation-testing/pull/1).
 
-Workflow đã khai báo push main, pull request, workflow dispatch, ba browser Ubuntu độc lập và job BUGGY riêng. Image Toolshop được ghim theo digest đã xác minh qua registry. actionlint, Docker Compose config và Bash syntax đã qua. Kiểm tra Docker Compose kết nối engine trả lỗi vì Windows thiếu pipe `docker_engine`. Vì vậy chưa có bằng chứng khởi động dịch vụ Docker, CI upload artifact, CI badge hoạt động hoặc ảnh kết quả CI. Ảnh Trace Viewer là bằng chứng thật từ lượt local. [Toolshop upstream](https://github.com/testsmith-io/practice-software-testing#using-the-docker-containers).
+| Quan sát | Thay đổi |
+|---|---|
+| Lượt đầu dùng Ubuntu 26.04 và Playwright 1.55 không hỗ trợ runner. [Log CI](https://github.com/huynhhienanhquy/automation-testing/actions/runs/46811667629/job/143223150631#step:5:1) | Nâng Playwright lên 1.65.3, giữ `ubuntu-latest` theo đề. |
+| MariaDB và Laravel khởi động, còn image web Toolshop chỉ có ARM64 nên Nginx thoát với `exec format error` trên x64. [Log CI](https://github.com/huynhhienanhquy/automation-testing/actions/runs/46814297985/job/143231947081) | Dùng Nginx đa kiến trúc, ghim theo digest và khai báo cấu hình FastCGI cho API trong Compose. |
+| Sau khi Docker khởi động, test footer và hai ví dụ BDD gặp giao diện khác phiên bản công khai. Lượt đó đã xuất báo cáo cho cả bốn job. [Báo cáo và artifact CI](https://github.com/huynhhienanhquy/automation-testing/actions/runs/46815441843) | Nhận diện link GitHub của hai bố cục và xử lý nút thanh toán theo giao diện đang hiển thị. Test vẫn kiểm tra tab mới, URL đích và số hóa đơn. |
+| Bản Docker dùng cùng nhãn `Confirm` ở bước kiểm tra thanh toán và bước đặt đơn. Trace cho thấy lần bấm đầu chỉ gọi `POST /payment/check`. [Lượt phát hiện](https://github.com/huynhhienanhquy/automation-testing/actions/runs/46816426372) | Đợi thông báo thanh toán thành công rồi xác nhận đặt hàng. Hai ví dụ BDD chạy lại đều đạt trên PROD công khai. |
 
-1. Nhóm xác nhận phân công và tạo commit thật để có nhánh main, rồi bật branch protection với review và checks PROD tương ứng.
-2. Thực hiện tối thiểu ba PR, trình bày phạm vi, test, CI và review trước khi merge. Giữ commit của từng thành viên để vấn đáp.
-3. Sau CI run đầu tiên, thêm badge thật, ảnh workflow, liên kết các artifact PROD/BUGGY và phân loại lỗi hạ tầng nếu BUGGY không truy cập được từ runner công khai.
+PR #2 chuyển locator sang thuộc tính lớp và dùng fixture tài khoản riêng cho ca Contact ghi dữ liệu. Lượt kiểm tra cục bộ sau refactor đạt 45/45 trên Chromium. Smoke test Playwright 1.65.3 đạt 5/5 cho từng trình duyệt Chromium, Firefox và WebKit. [PR #2](https://github.com/huynhhienanhquy/automation-testing/pull/2).
+
+Lượt CI của PR #2 hoàn tất với trạng thái **Success**. Chromium, Firefox và WebKit đều đạt trên Toolshop Docker. Job BUGGY chạy cùng bộ test, có ca lỗi như dự kiến và được cấu hình `continue-on-error`. Lượt chạy tạo bốn artifact. Lượt nghiệm thu lại trên PROD công khai với Chromium đạt **45/45**. [GitHub Actions](https://github.com/huynhhienanhquy/automation-testing/actions/runs/46817406285) · [Ảnh CI](screenshots/ci-success.png).
+
+Phân công và commit cá nhân chờ nhóm xác nhận. Lịch sử merge và cấu hình bảo vệ nhánh được lưu trên GitHub. [Pull request đã merge](https://github.com/huynhhienanhquy/automation-testing/pulls?q=is%3Apr+is%3Amerged) · [Quy tắc áp dụng cho `main`](https://github.com/huynhhienanhquy/automation-testing/rules?branch=main).
 
 ## Đối chiếu thang điểm
 
@@ -85,9 +92,9 @@ Workflow đã khai báo push main, pull request, workflow dispatch, ba browser U
 | API | 1,0 | 9 ca bao phủ các điều kiện bắt buộc |
 | Route/mocking | 0,5 | Bằng chứng cục bộ cho hai hành vi route |
 | BDD | 0,5 | Hai ví dụ mua hàng có xác nhận đơn trên PROD |
-| Git/GitHub | 0,5 | Public và ignore đã xác minh, PR và main protection đang chờ |
-| CI/CD và artifact | 1,0 | Cấu hình và bằng chứng local đã kiểm tra, workflow thực tế đang chờ |
+| Git/GitHub | 0,5 | Repo công khai, có lịch sử PR. Phân công và commit của từng thành viên chờ nhóm xác nhận. |
+| CI/CD và artifact | 1,0 | GitHub Actions đã khởi động Docker, chạy pytest và tạo artifact cho cả bốn job. |
 | Regression BUGGY | 1,5 | Đủ số lỗi đã xác minh để đối chiếu mốc từ 5 lỗi |
 | Vấn đáp cá nhân | 2,0 | Tài liệu hỗ trợ, do giảng viên chấm riêng |
 
-Ước lượng phần nhóm có bằng chứng cục bộ khoảng 6,5/8 nếu các ca được giảng viên công nhận theo rubric. Chưa cộng các mục GitHub và CI/CD đang chờ, hoặc điểm vấn đáp. [Ma trận chi tiết](REQUIREMENTS_CHECKLIST.md).
+[Ma trận chi tiết](REQUIREMENTS_CHECKLIST.md).
