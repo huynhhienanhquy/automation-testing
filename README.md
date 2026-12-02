@@ -133,7 +133,7 @@ docker compose --project-name toolshop-qa --file toolshop/compose.yml down
 
 Lệnh khởi động chạy migration và seed cho dự án Compose `toolshop-qa`. Dùng một database thử nghiệm mới cho mỗi lần chạy CI. Nếu giữ volume cục bộ giữa các lần chạy, tiếp tục dùng cùng biến mật khẩu hoặc tạo project sạch.
 
-Workflow chạy khi push vào `main`, mở hoặc cập nhật pull request và chọn **Run workflow**. Ba job PROD khởi động Toolshop riêng cho Chromium, Firefox và WebKit. Job BUGGY chạy cùng suite trên site công khai với `continue-on-error`. [Workflow](.github/workflows/ci.yml) · [GitHub Actions](https://github.com/huynhhienanhquy/automation-testing/actions).
+Workflow chạy khi push vào `main`, mở hoặc cập nhật pull request và chọn **Run workflow**. Ba job PROD khởi động Toolshop riêng cho Chromium, Firefox và WebKit. Job BUGGY dùng image `sprint5-with-bugs` chính thức và chạy cùng suite với `continue-on-error`. Để kiểm tra site BUGGY công khai từ GitHub Actions, chọn **Run workflow** và bật `buggy_public`. [Workflow](.github/workflows/ci.yml) · [GitHub Actions](https://github.com/huynhhienanhquy/automation-testing/actions).
 
 Job BUGGY báo đạt khi bộ test có ca chạy đạt, không gặp lỗi setup và tái hiện được lỗi sắp xếp hoặc lỗi chủ đề Contact đã ghi nhận. Báo cáo HTML vẫn ghi các ca thất bại và trang tổng kết Actions hiển thị số ca theo từng kết quả. [Báo cáo lỗi BUGGY](docs/BUG_REPORT.md).
 

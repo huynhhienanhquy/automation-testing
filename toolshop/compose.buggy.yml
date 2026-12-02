@@ -1,0 +1,5 @@
+services:
+  laravel-api:
+    image: testsmith/practice-software-testing-sprint5-with-bugs-api@sha256:20f0de5742ad0f27bf414058b040ee56d4c85016858fef01b53c2de88adf55dd
+  angular-ui:
+    image: testsmith/practice-software-testing-sprint5-with-bugs-ui@sha256:033eb581fdd7466b7ed78f3553cfa93f00867fa010fba281f3a007043919deb4
