@@ -1,0 +1,5 @@
+[
+  {"id": "pliers", "query": "pliers", "has_matches": true},
+  {"id": "hammer", "query": "hammer", "has_matches": true},
+  {"id": "missing", "query": "qxz-tool-no-match-2918", "has_matches": false}
+]

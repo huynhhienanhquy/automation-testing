@@ -1,0 +1,48 @@
+services:
+  mariadb:
+    image: mariadb:10.6.11
+    environment:
+      MARIADB_ROOT_PASSWORD: ${TOOLSHOP_DB_ROOT_PASSWORD:?Set TOOLSHOP_DB_ROOT_PASSWORD}
+      MARIADB_DATABASE: toolshop
+      MARIADB_USER: toolshop
+      MARIADB_PASSWORD: ${TOOLSHOP_DB_PASSWORD:?Set TOOLSHOP_DB_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "mariadb-admin ping --silent && mariadb -u \"$$MARIADB_USER\" -p\"$$MARIADB_PASSWORD\" \"$$MARIADB_DATABASE\" -e 'SELECT 1' >/dev/null"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+    volumes:
+      - db-data:/var/lib/mysql
+
+  laravel-api:
+    image: testsmith/practice-software-testing-sprint5-api@sha256:881cb7ecd76477994728648c0c16f6e9d2beed0f0217734843a32a7bb92553f0
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      DB_HOST: mariadb
+      DB_PORT: 3306
+      DB_DATABASE: toolshop
+      DB_USERNAME: toolshop
+      DB_PASSWORD: ${TOOLSHOP_DB_PASSWORD:?Set TOOLSHOP_DB_PASSWORD}
+      host: localhost
+      DISABLE_LOGGING: "true"
+    volumes:
+      - laravel-app-code:/var/www
+
+  web:
+    image: testsmith/practice-software-testing-web@sha256:950bafdc86501002c381e35d9b70e298fe211f4ab1fbfda334b67f03dffa048d
+    depends_on:
+      - laravel-api
+    ports:
+      - "127.0.0.1:8091:80"
+
+  angular-ui:
+    image: testsmith/practice-software-testing-sprint5-ui@sha256:f907d8daae32dc90ba900e964928d00bf0aabfab7067eaeeaa49f5a0f70c52e6
+    ports:
+      - "127.0.0.1:4200:4200"
+    command: ["bash", "-c", "ng serve --host 0.0.0.0 --port 4200"]
+
+volumes:
+  db-data:
+  laravel-app-code:
